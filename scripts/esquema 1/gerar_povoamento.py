@@ -7,7 +7,7 @@ Compatível com DuckDB. Uso: python gerar_povoamento.py [saida.sql]
 
 import random
 import sys
-from datetime import date
+from datetime import date, timedelta
 
 random.seed(42)
 
@@ -52,6 +52,27 @@ CURSOS = [
     ("NT13", "Nutrição", "Campus Vitória", "CAV", "Núcleo de Nutrição", "Bacharelado", "Presencial"),
     ("EF14", "Educação Física", "Campus Vitória", "CAV", "Núcleo de Educação Física e Ciências do Esporte", "Licenciatura", "Presencial"),
 ]
+
+# Atributos de oferta do curso (por código):
+# (modalidade_ingresso, turno, duracao, ch_total, semestre_min, semestre_max, curriculo)
+# Todos 'Semestral': há ingressantes em .1 e .2 em todos os cursos.
+# semestre_min <= 8 porque os concluintes da base levam de 8 a 10 semestres.
+CURSOS_OFERTA = {
+    "CC01": ("Semestral", "Integral", 9, 3240, 8, 14, "2019"),
+    "EC02": ("Semestral", "Integral", 10, 3720, 8, 15, "2018"),
+    "SI03": ("Semestral", "Noturno", 8, 3000, 7, 12, "2020"),
+    "CV04": ("Semestral", "Integral", 10, 3960, 8, 15, "2017"),
+    "EM05": ("Semestral", "Integral", 10, 3900, 8, 15, "2017"),
+    "MT06": ("Semestral", "Noturno", 8, 3200, 7, 12, "2019"),
+    "FS07": ("Semestral", "Integral", 8, 2880, 7, 12, "2016"),
+    "AD08": ("Semestral", "Noturno", 8, 3000, 7, 12, "2018"),
+    "EC09": ("Semestral", "Integral", 8, 3000, 7, 12, "2015"),
+    "EP10": ("Semestral", "Integral", 10, 3720, 8, 15, "2019"),
+    "DS11": ("Semestral", "Integral", 8, 2760, 7, 12, "2021"),
+    "LF12": ("Semestral", "Noturno", 9, 3300, 8, 14, "2019"),
+    "NT13": ("Semestral", "Integral", 9, 3600, 8, 14, "2018"),
+    "EF14": ("Semestral", "Noturno", 8, 3240, 7, 12, "2020"),
+}
 
 # Disciplinas: (codigo, nome, creditos, carga_horaria, taxa_reprovacao_base, prop_falta)
 DISCIPLINAS = [
@@ -119,6 +140,88 @@ COTAS_PUBLICA = [
 TITULOS_PROF = ["Doutor", "Mestre", "Especialista"]
 PESOS_TITULO = [0.72, 0.23, 0.05]
 
+# Matriz curricular (bridge_curso_disciplina)
+# Disciplinas de base: obrigatórias em todos os cursos.
+DISCIPLINAS_BASE = {"MAT101", "MAT102", "INF101", "FIS101", "EST101", "MET101", "TCC101"}
+# Demais disciplinas: obrigatórias apenas nos cursos listados; eletivas nos outros.
+OBRIGATORIA_EM = {
+    "INF102": {"CC01", "EC02", "SI03", "EP10"},
+    "INF103": {"CC01", "EC02", "SI03"},
+    "INF104": {"CC01", "EC02", "SI03"},
+    "INF105": {"CC01", "EC02"},
+    "INF106": {"CC01"},
+    "ADM101": {"AD08", "EC09", "EP10", "SI03", "CV04", "EM05"},
+    "QUI101": {"CV04", "EM05", "FS07", "LF12", "NT13"},
+    "BIO101": {"NT13", "EF14"},
+}
+
+# Perfil do aluno (atributos adicionados ao diagrama do esquema 1)
+NOMES_FEMININOS = [
+    "Maria", "Ana", "Rosângela", "Cláudia", "Sandra", "Patrícia", "Márcia", "Luciana",
+    "Adriana", "Fernanda", "Juliana", "Helena", "Tatiana", "Daniela", "Simone", "Vera",
+    "Josefa", "Cristina", "Elaine", "Fátima",
+]
+NOMES_MASCULINOS = [
+    "José", "João", "Antônio", "Francisco", "Paulo", "Marcos", "Sérgio", "Roberto",
+    "Carlos", "Eduardo", "Rodrigo", "Fernando", "Luiz", "Ricardo", "Severino", "Jorge",
+    "Manoel", "Alexandre", "Fábio", "Gilberto",
+]
+
+FAIXAS_ETARIAS = ["Até 20", "21 a 24", "25 a 29", "30 ou mais"]
+
+ESTADOS_CIVIS = ["Solteiro(a)", "União estável", "Casado(a)", "Divorciado(a)"]
+PESOS_ESTADO_CIVIL = {  # por faixa etária no ingresso
+    "Até 20": [0.97, 0.02, 0.01, 0.00],
+    "21 a 24": [0.90, 0.06, 0.04, 0.00],
+    "25 a 29": [0.68, 0.14, 0.16, 0.02],
+    "30 ou mais": [0.35, 0.17, 0.38, 0.10],
+}
+
+NATURALIDADES_POR_CAMPUS = {
+    "Campus Recife": (
+        ["Recife/PE", "Olinda/PE", "Jaboatão dos Guararapes/PE", "Paulista/PE", "Camaragibe/PE",
+         "Caruaru/PE", "Petrolina/PE", "João Pessoa/PB", "Maceió/AL", "Natal/RN", "Fortaleza/CE",
+         "Salvador/BA", "São Paulo/SP"],
+        [0.42, 0.10, 0.10, 0.06, 0.04, 0.04, 0.03, 0.05, 0.04, 0.03, 0.03, 0.03, 0.03],
+    ),
+    "Campus Agreste": (
+        ["Caruaru/PE", "Garanhuns/PE", "Santa Cruz do Capibaribe/PE", "Toritama/PE", "Bezerros/PE",
+         "Gravatá/PE", "Belo Jardim/PE", "Recife/PE", "Campina Grande/PB"],
+        [0.45, 0.10, 0.10, 0.06, 0.07, 0.06, 0.06, 0.06, 0.04],
+    ),
+    "Campus Vitória": (
+        ["Vitória de Santo Antão/PE", "Pombos/PE", "Gravatá/PE", "Escada/PE", "Chã Grande/PE",
+         "Moreno/PE", "Recife/PE", "Jaboatão dos Guararapes/PE"],
+        [0.48, 0.08, 0.08, 0.07, 0.07, 0.07, 0.10, 0.05],
+    ),
+}
+# Estrangeiros: 'Cidade/código do país'
+NATURALIDADES_ESTRANGEIRAS = ["Luanda/AO", "Maputo/MZ", "Praia/CV", "Bissau/GW", "Porto Príncipe/HT", "Caracas/VE"]
+
+BAIRROS_POR_CAMPUS = {
+    "Campus Recife": [
+        "Boa Viagem", "Várzea", "Cidade Universitária", "Iputinga", "Casa Amarela", "Madalena",
+        "Torre", "Afogados", "Imbiribeira", "Espinheiro", "Graças", "Ibura", "Engenho do Meio",
+        "Cordeiro", "Boa Vista", "Jardim São Paulo", "Casa Forte", "Areias",
+    ],
+    "Campus Agreste": [
+        "Maurício de Nassau", "Universitário", "Indianópolis", "Salgado", "Petrópolis",
+        "Vassoural", "Divinópolis", "São Francisco", "Nova Caruaru", "Kennedy",
+    ],
+    "Campus Vitória": [
+        "Matriz", "Livramento", "Lídia Queiroz", "Água Branca", "Bela Vista", "Cajá",
+        "Mondé", "Redenção",
+    ],
+}
+
+FAIXAS_ECONOMICAS = ["Até 1 SM", "1 a 3 SM", "3 a 5 SM", "Acima de 5 SM"]
+PESOS_ECON_BAIXA_RENDA = [0.62, 0.38, 0.00, 0.00]   # cotas L1/L2
+PESOS_ECON_PUBLICA = [0.25, 0.50, 0.18, 0.07]
+PESOS_ECON_PRIVADA = [0.04, 0.24, 0.32, 0.40]
+
+DEFICIENCIAS = ["Física", "Visual", "Auditiva", "Intelectual"]
+PESOS_DEFICIENCIA = [0.38, 0.30, 0.22, 0.10]
+
 
 def esc(val):
     if val is None:
@@ -143,6 +246,93 @@ def gerar_nome():
     return f"{random.choice(NOMES_PROPRIOS)} {random.choice(SOBRENOMES)} {random.choice(SOBRENOMES)}"
 
 
+def idade_em(nascimento, referencia):
+    return referencia.year - nascimento.year - (
+        (referencia.month, referencia.day) < (nascimento.month, nascimento.day)
+    )
+
+
+def faixa_etaria(idade):
+    if idade <= 20:
+        return "Até 20"
+    if idade <= 24:
+        return "21 a 24"
+    if idade <= 29:
+        return "25 a 29"
+    return "30 ou mais"
+
+
+def gerar_perfil_aluno(a):
+    """Sorteia os atributos de perfil do aluno (data de nascimento, filiação, origem etc.).
+
+    Chamada só depois que dim_aluno e fato_disciplina originais foram sorteadas,
+    para não alterar a sequência do random.seed(42) que gera os dados já existentes.
+    """
+    campus = CURSOS[a["sk_curso"] - 1][2]
+    data_ingresso = DATAS_SEMESTRE[a["sem_ingresso"]]
+    ano_ingresso = data_ingresso.year
+
+    # Idade no ingresso: portadores de diploma e transferidos tendem a ser mais velhos
+    if a["forma_ingresso"] == "Portador de Diploma":
+        idade_alvo = random.randint(23, 40)
+    elif a["forma_ingresso"] == "Transferência":
+        idade_alvo = random.randint(19, 30)
+    else:
+        faixa = random.choices([(17, 19), (20, 24), (25, 29), (30, 45)], weights=[0.52, 0.33, 0.10, 0.05], k=1)[0]
+        idade_alvo = random.randint(*faixa)
+    nascimento = date(ano_ingresso - idade_alvo, data_ingresso.month, data_ingresso.day) - timedelta(days=random.randint(0, 364))
+    fx_etaria = faixa_etaria(idade_em(nascimento, data_ingresso))
+
+    # Conclusão do ensino médio: por volta dos 17-18 anos, sempre antes do ano de ingresso
+    ano_conclusao_em = min(nascimento.year + 17 + random.choice([0, 0, 1]), ano_ingresso - 1)
+
+    estado_civil = random.choices(ESTADOS_CIVIS, weights=PESOS_ESTADO_CIVIL[fx_etaria], k=1)[0]
+
+    if random.random() < 0.985:
+        nacionalidade = "Brasileira"
+        cidades, pesos = NATURALIDADES_POR_CAMPUS[campus]
+        naturalidade = random.choices(cidades, weights=pesos, k=1)[0]
+    else:
+        nacionalidade = "Estrangeira"
+        naturalidade = random.choice(NATURALIDADES_ESTRANGEIRAS)
+    bairro = random.choice(BAIRROS_POR_CAMPUS[campus])
+
+    # Filiação: mãe e pai herdam o 1º e o 2º sobrenome do aluno
+    _, sobrenome_1, sobrenome_2 = a["nome"].split(" ")
+    nome_mae = f"{random.choice(NOMES_FEMININOS)} {random.choice(SOBRENOMES)} {sobrenome_1}"
+    if random.random() < 0.10:
+        nome_pai = "Não declarado"
+    else:
+        nome_pai = f"{random.choice(NOMES_MASCULINOS)} {random.choice(SOBRENOMES)} {sobrenome_2}"
+
+    if a["tipo_cota"].startswith(("L1", "L2")):
+        pesos_econ = PESOS_ECON_BAIXA_RENDA
+    elif a["escola_em"] == "Pública":
+        pesos_econ = PESOS_ECON_PUBLICA
+    else:
+        pesos_econ = PESOS_ECON_PRIVADA
+    faixa_economica = random.choices(FAIXAS_ECONOMICAS, weights=pesos_econ, k=1)[0]
+
+    if a["tipo_cota"].startswith("PcD") or random.random() < 0.03:
+        deficiencia = random.choices(DEFICIENCIAS, weights=PESOS_DEFICIENCIA, k=1)[0]
+    else:
+        deficiencia = "Nenhuma"
+
+    return {
+        "data_nascimento": nascimento.isoformat(),
+        "faixa_etaria": fx_etaria,
+        "estado_civil": estado_civil,
+        "nacionalidade": nacionalidade,
+        "naturalidade": naturalidade,
+        "bairro_residencia": bairro,
+        "nome_mae": nome_mae,
+        "nome_pai": nome_pai,
+        "faixa_economica": faixa_economica,
+        "deficiencia": deficiencia,
+        "ano_conclusao_em": ano_conclusao_em,
+    }
+
+
 def main():
     linhas = []
     linhas.append("-- ============================================================================")
@@ -165,9 +355,12 @@ def main():
     linhas.append("-- 2. Povoamento dim_curso")
     for idx, c in enumerate(CURSOS, start=1):
         cod, nome, campus, centro, depto, grau, mod = c
+        mod_ing, turno_c, duracao_c, ch_total, sem_min, sem_max, curriculo = CURSOS_OFERTA[cod]
         linhas.append(
-            f"INSERT INTO dim_curso (sk_dim_curso, codigo, nome, campus, centro, departamento, grau_academico, modalidade_ensino) "
-            f"VALUES ({idx}, {esc(cod)}, {esc(nome)}, {esc(campus)}, {esc(centro)}, {esc(depto)}, {esc(grau)}, {esc(mod)});"
+            f"INSERT INTO dim_curso (sk_dim_curso, codigo, nome, campus, centro, departamento, grau_academico, modalidade_ensino, "
+            f"modalidade_ingresso, turno, duracao, ch_total, semestre_min, semestre_max, curriculo) "
+            f"VALUES ({idx}, {esc(cod)}, {esc(nome)}, {esc(campus)}, {esc(centro)}, {esc(depto)}, {esc(grau)}, {esc(mod)}, "
+            f"{esc(mod_ing)}, {esc(turno_c)}, {duracao_c}, {ch_total}, {sem_min}, {sem_max}, {esc(curriculo)});"
         )
 
     # 3. dim_disciplina
@@ -229,11 +422,12 @@ def main():
         )
     linhas.append("")
 
-    # 6. dim_aluno e fato_disciplina
-    linhas.append("-- 6. Povoamento dim_aluno e fato_disciplina")
+    # 6. dim_aluno e fato_disciplina (sorteio; os INSERTs são emitidos depois)
     num_alunos = 620
     sk_fato = 1
     fato_inserts = []
+    alunos = []
+    pares_curso_disciplina = set()
 
     risco_curso = {
         1: 0.24, 2: 0.29, 3: 0.22, 4: 0.26, 5: 0.30, 6: 0.38, 7: 0.41,
@@ -278,10 +472,13 @@ def main():
             duracao = semestres_disponiveis
             sem_saida = None
 
-        linhas.append(
-            f"INSERT INTO dim_aluno (sk_dim_aluno, matricula, nome, cpf, genero, raca_etnia, escola_em, forma_ingresso, tipo_cota, semestre_ingresso, semestre_saida, status) "
-            f"VALUES ({idx_aluno}, {esc(matricula)}, {esc(nome)}, {esc(cpf)}, {esc(genero)}, {esc(raca)}, {esc(escola_em)}, {esc(forma_ing)}, {esc(tipo_cota)}, {esc(sem_ingresso)}, {esc(sem_saida)}, {esc(status)});"
-        )
+        aluno = {
+            "sk": idx_aluno, "matricula": matricula, "nome": nome, "cpf": cpf, "genero": genero,
+            "raca": raca, "escola_em": escola_em, "forma_ingresso": forma_ing, "tipo_cota": tipo_cota,
+            "sem_ingresso": sem_ingresso, "sem_saida": sem_saida, "status": status, "sk_curso": sk_curso,
+            "qtd_trancamentos": 0, "ch_integralizada": 0,
+        }
+        alunos.append(aluno)
 
         turno_preferencial = random.choices(["Manhã", "Tarde", "Noite"], weights=[0.42, 0.28, 0.30], k=1)[0]
         base_afinidade = random.uniform(6.2, 8.8) if escola_em == "Privada" else random.uniform(5.6, 8.5)
@@ -329,12 +526,67 @@ def main():
                         falta = random.randint(0, int(ch * 0.20))
                         nota = round(min(10.0, max(5.0, random.gauss(base_afinidade + ajuste_turno, 1.1))), 2)
 
+                # Métricas derivadas da fato para dim_aluno (não consomem o random)
+                if situacao == "Trancado":
+                    aluno["qtd_trancamentos"] += 1
+                elif situacao == "Aprovado":
+                    aluno["ch_integralizada"] += ch
+                pares_curso_disciplina.add((sk_curso, sk_disc))
+
                 fato_inserts.append(
                     f"INSERT INTO fato_disciplina (sk_fato, sk_dim_aluno, sk_dim_disciplina, sk_dim_curso, sk_dim_turma_disciplina, sk_dim_data, nota_final, falta, situacao_disciplina) "
                     f"VALUES ({sk_fato}, {idx_aluno}, {sk_disc}, {sk_curso}, {sk_turma_esc}, {sk_data}, {nota:.2f}, {falta}, {esc(situacao)});"
                 )
                 sk_fato += 1
-    linhas.append("-- 7. Povoamento fato_disciplina")
+
+    # 6. dim_turma_aluno: uma coorte por semestre de ingresso presente nos alunos.
+    # Prazos institucionais: o menor semestre_min e o maior semestre_max entre os cursos.
+    linhas.append("-- 6. Povoamento dim_turma_aluno")
+    tempo_min = min(o[4] for o in CURSOS_OFERTA.values())
+    tempo_max = max(o[5] for o in CURSOS_OFERTA.values())
+    sems_ingresso = sorted({a["sem_ingresso"] for a in alunos}, key=SEMESTRES.index)
+    coorte_to_sk = {}
+    for idx, sem in enumerate(sems_ingresso, start=1):
+        coorte_to_sk[sem] = idx
+        ano, per = sem.split(".")
+        linhas.append(
+            f"INSERT INTO dim_turma_aluno (sk_dim_turma_aluno, ano_ingresso, semestre_ingresso, ano_semestre_ingresso, tempo_min, tempo_max) "
+            f"VALUES ({idx}, {int(ano)}, {int(per)}, {esc(sem)}, {tempo_min}, {tempo_max});"
+        )
+
+    # 7. dim_aluno (perfil sorteado só agora, após toda a geração original)
+    linhas.append("-- 7. Povoamento dim_aluno")
+    for a in alunos:
+        p = gerar_perfil_aluno(a)
+        meio_ingresso = "Ampla concorrência" if a["tipo_cota"] == "Ampla Concorrência" else "Reserva de vagas"
+        if a["status"] == "Evadido":
+            sem_evasao, ano_evasao = a["sem_saida"], int(a["sem_saida"].split(".")[0])
+        else:
+            sem_evasao, ano_evasao = None, None
+        linhas.append(
+            f"INSERT INTO dim_aluno (sk_dim_aluno, matricula, nome, cpf, genero, raca_etnia, escola_em, forma_ingresso, tipo_cota, semestre_ingresso, semestre_saida, status, "
+            f"sk_dim_curso, sk_dim_turma_aluno, data_nascimento, faixa_etaria, estado_civil, nacionalidade, naturalidade, bairro_residencia, nome_mae, nome_pai, "
+            f"faixa_economica, deficiencia, ano_conclusao_em, nivel_ensino, meio_ingresso, semestre_evasao, ano_evasao, qtd_trancamentos, ch_integralizada) "
+            f"VALUES ({a['sk']}, {esc(a['matricula'])}, {esc(a['nome'])}, {esc(a['cpf'])}, {esc(a['genero'])}, {esc(a['raca'])}, {esc(a['escola_em'])}, "
+            f"{esc(a['forma_ingresso'])}, {esc(a['tipo_cota'])}, {esc(a['sem_ingresso'])}, {esc(a['sem_saida'])}, {esc(a['status'])}, "
+            f"{a['sk_curso']}, {coorte_to_sk[a['sem_ingresso']]}, {esc(p['data_nascimento'])}, {esc(p['faixa_etaria'])}, {esc(p['estado_civil'])}, "
+            f"{esc(p['nacionalidade'])}, {esc(p['naturalidade'])}, {esc(p['bairro_residencia'])}, {esc(p['nome_mae'])}, {esc(p['nome_pai'])}, "
+            f"{esc(p['faixa_economica'])}, {esc(p['deficiencia'])}, {p['ano_conclusao_em']}, 'Graduação', {esc(meio_ingresso)}, "
+            f"{esc(sem_evasao)}, {esc(ano_evasao)}, {a['qtd_trancamentos']}, {a['ch_integralizada']});"
+        )
+
+    # 8. bridge_curso_disciplina: todo par (curso, disciplina) cursado na fato
+    linhas.append("-- 8. Povoamento bridge_curso_disciplina")
+    for sk_c, sk_d in sorted(pares_curso_disciplina):
+        cod_curso = CURSOS[sk_c - 1][0]
+        cod_disc = DISCIPLINAS[sk_d - 1][0]
+        obrigatoria = cod_disc in DISCIPLINAS_BASE or cod_curso in OBRIGATORIA_EM.get(cod_disc, set())
+        linhas.append(
+            f"INSERT INTO bridge_curso_disciplina (sk_dim_curso, sk_dim_disciplina, tipo) "
+            f"VALUES ({sk_c}, {sk_d}, {esc('Obrigatória' if obrigatoria else 'Eletiva')});"
+        )
+
+    linhas.append("-- 9. Povoamento fato_disciplina")
     linhas.extend(fato_inserts)
     linhas.append("COMMIT;\n")
 
@@ -342,7 +594,9 @@ def main():
     with open(destino, "w", encoding="utf-8") as f:
         f.write("\n".join(linhas))
 
-    print(f"{destino} gerado com sucesso: {num_alunos} alunos, {sk_turma - 1} turmas, {len(bridge_rows)} vínculos turma-professor, {sk_fato - 1} registros na fato_disciplina.")
+    print(f"{destino} gerado com sucesso: {num_alunos} alunos, {len(sems_ingresso)} coortes de ingresso, {sk_turma - 1} turmas, "
+          f"{len(bridge_rows)} vínculos turma-professor, {len(pares_curso_disciplina)} pares curso-disciplina, "
+          f"{sk_fato - 1} registros na fato_disciplina.")
 
 
 if __name__ == "__main__":
