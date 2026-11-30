@@ -95,4 +95,46 @@ Consultas analíticas sobre os dois esquemas estrela
 * **Tabelas utilizadas:** fato\_disciplina, dim\_aluno, dim\_curso.
 * **Esquema:** 1
 
+**14\. Série histórica de evasão e diplomação**
+
+* **Pergunta que responde:** A cada semestre, quantos alunos estavam matriculados, quantos ingressaram e qual percentual deles saiu do curso por evasão (evadido, desligado ou cancelado) e por conclusão?  
+* **Utilidade:** Acompanha a saída de alunos ao longo do tempo, separando quem se forma de quem abandona. Permite ver se a evasão está crescendo ou caindo semestre a semestre e comparar esse movimento com a diplomação e com o volume de ingressantes, servindo de base para avaliar o efeito de ações de permanência.  
+* **Tabelas utilizadas:** fato\_disciplina, dim\_data, dim\_aluno, dim\_curso.
+* **Esquema:** 1
+
+**15\. Top 10 disciplinas com maior taxa de reprovação**
+
+* **Pergunta que responde:** Quais 10 disciplinas têm a maior taxa percentual de reprovação entre as matrículas avaliadas (sem trancamentos e com pelo menos 15 matrículas avaliadas), e qual a nota média dos alunos nelas?  
+* **Utilidade:** Complementa o ranking por volume absoluto: aponta disciplinas em que a chance de reprovar é proporcionalmente mais alta, mesmo que tenham menos alunos. O piso de 15 matrículas avaliadas evita que turmas muito pequenas distorçam o ranking.  
+* **Tabelas utilizadas:** fato\_disciplina, dim\_disciplina, dim\_curso.
+* **Esquema:** 1
+
+**16\. Indicadores por professor e titulação**
+
+* **Pergunta que responde:** Para cada professor, com sua titulação, quantas turmas ministrou, quantos alunos avaliou e quais foram a nota média e a taxa de reprovação (e, no esquema 2, também a taxa de aprovação) das suas turmas?  
+* **Utilidade:** Ajuda a coordenação a identificar professores cujas turmas concentram reprovações ou notas muito baixas e a comparar o desempenho entre titulações (mestres, doutores etc.). Só entram professores com pelo menos 20 alunos avaliados, e turmas com mais de um professor entram uma única vez para cada um deles, sem dupla contagem.  
+* **Tabelas utilizadas:** esquema 1: fato\_disciplina, dim\_turma\_disciplina, bridge\_turma\_professor, dim\_professor, dim\_curso; esquema 2: fato\_rendimento\_disciplina, bridge\_grupo\_professor, dim\_professor, dim\_curso.
+* **Esquemas:** 1 e 2
+
+**17\. Impacto do absenteísmo no desempenho e na aprovação**
+
+* **Pergunta que responde:** Agrupando as matrículas pelo percentual de faltas sobre a carga horária da disciplina (até 10%, de 11% a 25% e acima de 25%), como variam a nota média e a taxa de aprovação?  
+* **Utilidade:** Mede o quanto a frequência pesa no resultado do aluno, incluindo a faixa acima do limite legal de 25% de faltas. Dá argumento para ações de acompanhamento de frequência e para alertas precoces a alunos que começam a faltar.  
+* **Tabelas utilizadas:** fato\_disciplina, dim\_disciplina, dim\_curso.
+* **Esquema:** 1
+
+**18\. Carga de créditos no semestre vs. desempenho e evasão**
+
+* **Pergunta que responde:** Somando os créditos em que cada aluno se matriculou em cada semestre (até 12, de 13 a 16 e mais de 16 créditos), como variam a média de notas e o percentual de alunos evadidos em cada faixa de carga?  
+* **Utilidade:** Indica se alunos que acumulam muitas disciplinas no semestre rendem menos ou evadem mais, e se cargas muito reduzidas estão associadas à desistência. Apoia a orientação de matrícula e a definição de limites mínimos e máximos de créditos por semestre.  
+* **Tabelas utilizadas:** fato\_disciplina, dim\_disciplina, dim\_data, dim\_aluno, dim\_curso.
+* **Esquema:** 1
+
+**19\. Distribuição das faixas de nota**
+
+* **Pergunta que responde:** Quantos alunos, e qual percentual do total de matriculados, terminaram as disciplinas em cada faixa de nota (0 a 2,9; 3 a 6,9; 7 a 7,9; 8 a 8,9; 9 a 10)?  
+* **Utilidade:** Mostra o formato da distribuição de notas além da média: revela, por exemplo, concentração de alunos muito abaixo da média ou passando no limite, e quantos atingem desempenho de excelência. Pode ser filtrada por campus, centro ou curso.  
+* **Tabelas utilizadas:** fato\_rendimento\_disciplina, dim\_curso.
+* **Esquema:** 2
+
 
