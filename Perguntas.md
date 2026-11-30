@@ -61,10 +61,10 @@ Consultas analíticas sobre os dois esquemas estrela
 
 **9\. Desempenho por turno de oferta, disciplina a disciplina**
 
-* **Pergunta que responde:** Uma mesma disciplina possui uma discrepância grande de aprovação quando ofertada de manhã em comparação à noite?  
+* **Pergunta que responde:** Uma mesma disciplina possui uma discrepância grande de aprovação quando ofertada de manhã em comparação à noite? (visão geral por turno: esquema 1, consulta 9)  
 * **Utilidade:** Avalia o impacto do cansaço e da jornada dupla (trabalho \+ estudo) no rendimento. Pode forçar a coordenação a adaptar a didática, o volume de trabalhos ou a avaliação para as turmas noturnas.  
-* **Tabelas utilizadas:** esquema 1: fato\_disciplina, dim\_turma\_disciplina, dim\_curso; esquema 2: fato\_rendimento\_disciplina, dim\_disciplina, dim\_turma\_disciplina, dim\_curso.
-* **Esquemas:** 1 e 2
+* **Tabelas utilizadas:** fato\_rendimento\_disciplina, dim\_disciplina, dim\_turma\_disciplina, dim\_curso.
+* **Esquema:** 2
 
 
 **10\. Top 10 disciplinas com maior índice de absenteísmo (Faltas)**
