@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """
 Gerador de Povoamento Sintético (DML) para o Data Warehouse Educacional
-Esquema Estrela (Fato Única: fato_disciplina)
-Compatível com DuckDB. Uso: python gerar_povoamento.py [saida.sql]
+Esquema 2 - Fato Agregada (fato_rendimento_disciplina)
 """
 
 import random
+import statistics
 import sys
 from datetime import date
 
@@ -35,22 +35,24 @@ DATAS_SEMESTRE = {
     "2026.2": date(2026, 8, 24),
 }
 
-# Hierarquia Institucional: (codigo, nome, campus, centro, departamento, grau, modalidade)
+# Hierarquia Institucional + campos de Curso exigidos pelo Diagrama 2:
+# (codigo, nome, campus, centro, departamento, duracao_semestres,
+#  modalidade_curso, modalidade_ingresso, turno, curriculo)
 CURSOS = [
-    ("CC01", "Ciência da Computação", "Campus Recife", "CIn", "Departamento de Ciência da Computação", "Bacharelado", "Presencial"),
-    ("EC02", "Engenharia da Computação", "Campus Recife", "CIn", "Departamento de Engenharia da Computação", "Bacharelado", "Presencial"),
-    ("SI03", "Sistemas de Informação", "Campus Recife", "CIn", "Departamento de Sistemas de Informação", "Bacharelado", "Presencial"),
-    ("CV04", "Engenharia Civil", "Campus Recife", "CTG", "Departamento de Engenharia Civil", "Bacharelado", "Presencial"),
-    ("EM05", "Engenharia Mecânica", "Campus Recife", "CTG", "Departamento de Engenharia Mecânica", "Bacharelado", "Presencial"),
-    ("MT06", "Matemática", "Campus Recife", "CCEN", "Departamento de Matemática", "Licenciatura", "Presencial"),
-    ("FS07", "Física", "Campus Recife", "CCEN", "Departamento de Física", "Bacharelado", "Presencial"),
-    ("AD08", "Administração", "Campus Recife", "CCSA", "Departamento de Ciências Administrativas", "Bacharelado", "Presencial"),
-    ("EC09", "Ciências Econômicas", "Campus Recife", "CCSA", "Departamento de Economia", "Bacharelado", "Presencial"),
-    ("EP10", "Engenharia de Produção", "Campus Agreste", "CAA", "Núcleo de Tecnologia", "Bacharelado", "Presencial"),
-    ("DS11", "Design", "Campus Agreste", "CAA", "Núcleo de Design e Comunicação", "Bacharelado", "Presencial"),
-    ("LF12", "Licenciatura em Física", "Campus Agreste", "CAA", "Núcleo de Formação Docente", "Licenciatura", "Presencial"),
-    ("NT13", "Nutrição", "Campus Vitória", "CAV", "Núcleo de Nutrição", "Bacharelado", "Presencial"),
-    ("EF14", "Educação Física", "Campus Vitória", "CAV", "Núcleo de Educação Física e Ciências do Esporte", "Licenciatura", "Presencial"),
+    ("CC01", "Ciência da Computação", "Campus Recife", "CIn", "Departamento de Ciência da Computação", 8, "Presencial", "SISU (ENEM)", "Integral", "2021.1"),
+    ("EC02", "Engenharia da Computação", "Campus Recife", "CIn", "Departamento de Engenharia da Computação", 10, "Presencial", "SISU (ENEM)", "Integral", "2020.2"),
+    ("SI03", "Sistemas de Informação", "Campus Recife", "CIn", "Departamento de Sistemas de Informação", 8, "Presencial", "SISU (ENEM)", "Noturno", "2019.1"),
+    ("CV04", "Engenharia Civil", "Campus Recife", "CTG", "Departamento de Engenharia Civil", 10, "Presencial", "SISU (ENEM)", "Integral", "2018.2"),
+    ("EM05", "Engenharia Mecânica", "Campus Recife", "CTG", "Departamento de Engenharia Mecânica", 10, "Presencial", "SISU (ENEM)", "Integral", "2018.2"),
+    ("MT06", "Matemática", "Campus Recife", "CCEN", "Departamento de Matemática", 8, "Presencial", "SISU (ENEM) + Vestibular Próprio", "Noturno", "2017.1"),
+    ("FS07", "Física", "Campus Recife", "CCEN", "Departamento de Física", 8, "Presencial", "SISU (ENEM)", "Vespertino", "2017.1"),
+    ("AD08", "Administração", "Campus Recife", "CCSA", "Departamento de Ciências Administrativas", 8, "Presencial", "SISU (ENEM)", "Noturno", "2020.1"),
+    ("EC09", "Ciências Econômicas", "Campus Recife", "CCSA", "Departamento de Economia", 8, "Presencial", "SISU (ENEM)", "Noturno", "2020.1"),
+    ("EP10", "Engenharia de Produção", "Campus Agreste", "CAA", "Núcleo de Tecnologia", 10, "Presencial", "SISU (ENEM)", "Integral", "2019.2"),
+    ("DS11", "Design", "Campus Agreste", "CAA", "Núcleo de Design e Comunicação", 8, "Presencial", "SISU (ENEM)", "Vespertino", "2019.2"),
+    ("LF12", "Licenciatura em Física", "Campus Agreste", "CAA", "Núcleo de Formação Docente", 8, "Presencial", "SISU (ENEM) + Vestibular Próprio", "Noturno", "2017.2"),
+    ("NT13", "Nutrição", "Campus Vitória", "CAV", "Núcleo de Nutrição", 8, "Presencial", "SISU (ENEM)", "Integral", "2021.1"),
+    ("EF14", "Educação Física", "Campus Vitória", "CAV", "Núcleo de Educação Física e Ciências do Esporte", 8, "Presencial", "SISU (ENEM)", "Vespertino", "2019.1"),
 ]
 
 # Disciplinas: (codigo, nome, creditos, carga_horaria, taxa_reprovacao_base, prop_falta)
@@ -96,26 +98,6 @@ TURNOS_HORARIOS = [
     ("Noite", "TER/QUI 21:00-22:40"),
 ]
 
-GENEROS = ["Feminino", "Masculino", "Não-binário"]
-PESOS_GENERO = [0.47, 0.51, 0.02]
-
-RACAS = ["Parda", "Branca", "Preta", "Amarela", "Indígena"]
-PESOS_RACA = [0.44, 0.38, 0.14, 0.02, 0.02]
-
-ESCOLAS_EM = ["Pública", "Privada"]
-PESOS_ESCOLA = [0.54, 0.46]
-
-FORMAS_INGRESSO = ["SISU", "Vestibular", "Transferência", "Portador de Diploma"]
-PESOS_INGRESSO = [0.78, 0.12, 0.06, 0.04]
-
-COTAS_PUBLICA = [
-    "L1 - Baixa Renda",
-    "L2 - Baixa Renda + PPI",
-    "L5 - Independente de Renda",
-    "L6 - Independente de Renda + PPI",
-    "PcD - Pessoa com Deficiência",
-]
-
 TITULOS_PROF = ["Doutor", "Mestre", "Especialista"]
 PESOS_TITULO = [0.72, 0.23, 0.05]
 
@@ -143,10 +125,73 @@ def gerar_nome():
     return f"{random.choice(NOMES_PROPRIOS)} {random.choice(SOBRENOMES)} {random.choice(SOBRENOMES)}"
 
 
+def faixa_notas(notas):
+    """Conta as notas nas faixas exigidas pelo Diagrama 2 (faixas não uniformes,
+    exatamente como especificado: 0-2,9 / 3-6,9 / 7-7,9 / 8-8,9 / 9-10)."""
+    f0, f1, f2, f3, f4 = 0, 0, 0, 0, 0
+    for n in notas:
+        if n < 3.0:
+            f0 += 1
+        elif n < 7.0:
+            f1 += 1
+        elif n < 8.0:
+            f2 += 1
+        elif n < 9.0:
+            f3 += 1
+        else:
+            f4 += 1
+    return f0, f1, f2, f3, f4
+
+
+def simular_oferta(taxa_rep_disc, prop_falta, ch, ajuste_turno, qtd_matriculados):
+    """Simula internamente o desempenho individual de uma turma de alunos
+    para uma oferta de disciplina, apenas para computar as estatísticas
+    agregadas exigidas pela fato (nenhum registro por aluno é persistido,
+    pois este esquema não possui dim_aluno)."""
+    notas = []
+    faltas = []
+    qtd_aprov = 0
+    qtd_rep_nota = 0
+    qtd_rep_falta = 0
+
+    prob_rep_base = min(0.75, max(0.04, taxa_rep_disc + ajuste_turno))
+
+    for _ in range(qtd_matriculados):
+        if random.random() < prob_rep_base:
+            if random.random() < prop_falta:
+                nota = round(random.uniform(0.0, 5.5), 2)
+                falta = random.randint(int(ch * 0.28), int(ch * 0.65))
+                qtd_rep_falta += 1
+            else:
+                nota = round(random.uniform(1.5, 4.9), 2)
+                falta = random.randint(0, int(ch * 0.22))
+                qtd_rep_nota += 1
+        else:
+            nota = round(min(10.0, max(5.0, random.gauss(7.3, 1.3))), 2)
+            falta = random.randint(0, int(ch * 0.20))
+            qtd_aprov += 1
+
+        notas.append(nota)
+        faltas.append(falta)
+
+    return {
+        "qtd_matriculados": qtd_matriculados,
+        "qtd_aprovacoes_nota": qtd_aprov,
+        "qtd_reprovacoes_nota": qtd_rep_nota,
+        "qtd_reprovacoes_faltas": qtd_rep_falta,
+        "menor_nota": min(notas),
+        "maior_nota": max(notas),
+        "mediana_notas": round(statistics.median(notas), 2),
+        "media_notas": round(statistics.mean(notas), 2),
+        "media_faltas": round(statistics.mean(faltas), 2),
+        "faixas": faixa_notas(notas),
+    }
+
+
 def main():
     linhas = []
     linhas.append("-- ============================================================================")
-    linhas.append("-- POVOAMENTO DO DATA WAREHOUSE EDUCACIONAL (ESQUEMA ESTRELA - FATO ÚNICA)")
+    linhas.append("-- POVOAMENTO DO DATA WAREHOUSE EDUCACIONAL (ESQUEMA 2 - FATO AGREGADA)")
     linhas.append("-- ============================================================================")
     linhas.append("BEGIN;\n")
 
@@ -164,10 +209,17 @@ def main():
     # 2. dim_curso
     linhas.append("-- 2. Povoamento dim_curso")
     for idx, c in enumerate(CURSOS, start=1):
-        cod, nome, campus, centro, depto, grau, mod = c
+        cod, nome, campus, centro, depto, duracao, mod_curso, mod_ingresso, turno, curriculo = c
+        ch_total = duracao * 400
+        sem_min = duracao
+        sem_max = duracao + 4
         linhas.append(
-            f"INSERT INTO dim_curso (sk_dim_curso, codigo, nome, campus, centro, departamento, grau_academico, modalidade_ensino) "
-            f"VALUES ({idx}, {esc(cod)}, {esc(nome)}, {esc(campus)}, {esc(centro)}, {esc(depto)}, {esc(grau)}, {esc(mod)});"
+            "INSERT INTO dim_curso (sk_dim_curso, codigo, nome, duracao, modalidade_curso, "
+            "modalidade_ingresso, turno, ch_total, semestre_min, semestre_max, campus, centro, "
+            "departamento, curriculo) VALUES ("
+            f"{idx}, {esc(cod)}, {esc(nome)}, {duracao}, {esc(mod_curso)}, {esc(mod_ingresso)}, "
+            f"{esc(turno)}, {ch_total}, {sem_min}, {sem_max}, {esc(campus)}, {esc(centro)}, "
+            f"{esc(depto)}, {esc(curriculo)});"
         )
 
     # 3. dim_disciplina
@@ -179,8 +231,43 @@ def main():
             f"VALUES ({idx}, {esc(cod)}, {esc(nome)}, {cred}, {ch});"
         )
 
-    # 4. dim_professor
-    linhas.append("-- 4. Povoamento dim_professor")
+    # 4. bridge_curso_disciplina
+    # Disciplinas "de formação geral" (índices 1-9, 1-based) aparecem em vários
+    # cursos (majoritariamente como obrigatórias no curso "dono" e eletivas nos
+    # demais). As demais (10-15) ficam concentradas em poucos cursos (Exatas/
+    # Computação), representando disciplinas mais específicas.
+    linhas.append("-- 4. Povoamento bridge_curso_disciplina")
+    curso_disciplina_pairs = set()
+    num_cursos = len(CURSOS)
+    num_disciplinas = len(DISCIPLINAS)
+
+    for sk_disc in range(1, num_disciplinas + 1):
+        # toda disciplina pertence ao seu curso "dono" (índice espelhado, módulo)
+        sk_curso_dono = ((sk_disc - 1) % num_cursos) + 1
+        curso_disciplina_pairs.add((sk_curso_dono, sk_disc, "Obrigatória"))
+
+        # disciplinas de formação geral (índices 1 a 9) também aparecem em mais
+        # 2 a 4 cursos adicionais, como obrigatórias ou eletivas
+        if sk_disc <= 9:
+            qtd_extra = random.randint(2, 4)
+            candidatos = [c for c in range(1, num_cursos + 1) if c != sk_curso_dono]
+            extras = random.sample(candidatos, min(qtd_extra, len(candidatos)))
+            for sk_c in extras:
+                tipo = random.choices(["Obrigatória", "Eletiva"], weights=[0.65, 0.35], k=1)[0]
+                curso_disciplina_pairs.add((sk_c, sk_disc, tipo))
+
+    for sk_curso, sk_disc, tipo in sorted(curso_disciplina_pairs):
+        linhas.append(
+            f"INSERT INTO bridge_curso_disciplina (sk_dim_curso, sk_dim_disciplina, tipo) "
+            f"VALUES ({sk_curso}, {sk_disc}, {esc(tipo)});"
+        )
+
+    disciplinas_por_curso = {c: [] for c in range(1, num_cursos + 1)}
+    for sk_curso, sk_disc, _ in curso_disciplina_pairs:
+        disciplinas_por_curso[sk_curso].append(sk_disc)
+
+    # 5. dim_professor
+    linhas.append("-- 5. Povoamento dim_professor")
     num_professores = 48
     for idx in range(1, num_professores + 1):
         nome = gerar_nome()
@@ -199,27 +286,46 @@ def main():
             f"VALUES ({idx}, {esc(nome)}, {esc(cpf)}, {esc(dt_c)}, {salario}, {esc(titulo)});"
         )
 
-    # 5. dim_turma_disciplina (relacionamento direto com dim_professor via sk_professor)
-    linhas.append("-- 5. Povoamento dim_turma_disciplina")
+    # 6. bridge_grupo_professor (grupos de ensino: a maioria com 1 professor,
+    # uma fração com 2 professores em coensino)
+    linhas.append("-- 6. Povoamento bridge_grupo_professor")
+    num_grupos = 60
+    grupos = []  # lista de listas de sk_professor por grupo
+    for sk_grupo in range(1, num_grupos + 1):
+        if random.random() < 0.22:
+            membros = random.sample(range(1, num_professores + 1), 2)
+        else:
+            membros = [random.randint(1, num_professores)]
+        grupos.append(membros)
+        for sk_prof in membros:
+            linhas.append(
+                f"INSERT INTO bridge_grupo_professor (sk_grupo_professor, sk_professor) "
+                f"VALUES ({sk_grupo}, {sk_prof});"
+            )
+
+    linhas.append("")
+
+    # 7. dim_turma_disciplina
+    linhas.append("-- 7. Povoamento dim_turma_disciplina")
     turmas_por_semestre = {sem: [] for sem in SEMESTRES}
     sk_turma = 1
-
     for sem in SEMESTRES:
         for turno, horario in TURNOS_HORARIOS:
             for _ in range(2):
-                sk_prof = random.randint(1, num_professores)
                 linhas.append(
-                    f"INSERT INTO dim_turma_disciplina (sk_dim_turma_disciplina, sk_professor, periodo_disciplina, horario, turno) "
-                    f"VALUES ({sk_turma}, {sk_prof}, {esc(sem)}, {esc(horario)}, {esc(turno)});"
+                    f"INSERT INTO dim_turma_disciplina (sk_dim_turma_disciplina, periodo_disciplina, horario, turno) "
+                    f"VALUES ({sk_turma}, {esc(sem)}, {esc(horario)}, {esc(turno)});"
                 )
                 turmas_por_semestre[sem].append((sk_turma, turno))
                 sk_turma += 1
 
     linhas.append("")
 
-    # 6. dim_aluno e fato_disciplina
-    linhas.append("-- 6. Povoamento dim_aluno e fato_disciplina")
-    num_alunos = 620
+    # 8. fato_rendimento_disciplina
+    # Grão: uma linha por (data/semestre, curso, turma_disciplina, disciplina,
+    # grupo_professor). Os indicadores são calculados a partir de uma
+    # simulação interna de desempenho individual, nunca persistida.
+    linhas.append("-- 8. Povoamento fato_rendimento_disciplina")
     sk_fato = 1
     fato_inserts = []
 
@@ -228,110 +334,72 @@ def main():
         8: 0.18, 9: 0.21, 10: 0.25, 11: 0.19, 12: 0.36, 13: 0.15, 14: 0.17
     }
 
-    for idx_aluno in range(1, num_alunos + 1):
-        sk_curso = random.randint(1, len(CURSOS))
-        idx_ing = random.randint(0, len(SEMESTRES) - 2)
-        sem_ingresso = SEMESTRES[idx_ing]
-        ano_ing = sem_ingresso.split(".")[0]
-        per_ing = sem_ingresso.split(".")[1]
-        matricula = f"{ano_ing}{per_ing}{sk_curso:02d}{idx_aluno:04d}"
+    for sem in SEMESTRES:
+        sk_data = semestre_to_sk_data[sem]
+        turmas_sem = turmas_por_semestre[sem]
 
-        nome = gerar_nome()
-        cpf = gerar_cpf(idx_aluno)
-        genero = random.choices(GENEROS, weights=PESOS_GENERO, k=1)[0]
-        raca = random.choices(RACAS, weights=PESOS_RACA, k=1)[0]
-        escola_em = random.choices(ESCOLAS_EM, weights=PESOS_ESCOLA, k=1)[0]
-        forma_ing = random.choices(FORMAS_INGRESSO, weights=PESOS_INGRESSO, k=1)[0]
+        for sk_curso in range(1, num_cursos + 1):
+            discs_curso = disciplinas_por_curso[sk_curso]
+            if not discs_curso:
+                continue
 
-        if escola_em == "Pública" and forma_ing in ("SISU", "Vestibular"):
-            tipo_cota = random.choice(COTAS_PUBLICA)
-        else:
-            tipo_cota = "Ampla Concorrência"
+            # cada curso oferta, no semestre, um subconjunto de suas disciplinas
+            qtd_ofertadas = min(len(discs_curso), random.randint(3, 6))
+            discs_ofertadas = random.sample(discs_curso, qtd_ofertadas)
 
-        semestres_disponiveis = len(SEMESTRES) - idx_ing
-        prob_evasao = risco_curso[sk_curso] + (0.05 if escola_em == "Pública" else 0.0)
-
-        if semestres_disponiveis >= 8 and random.random() < 0.42:
-            status = "Concluído"
-            duracao = random.randint(8, min(10, semestres_disponiveis))
-            sem_saida = SEMESTRES[idx_ing + duracao - 1]
-        elif random.random() < prob_evasao:
-            status = random.choices(["Evadido", "Desligado", "Cancelado"], weights=[0.65, 0.20, 0.15], k=1)[0]
-            max_dur = min(semestres_disponiveis, 6)
-            pesos_dur = [0.40, 0.28, 0.16, 0.08, 0.05, 0.03][:max_dur]
-            duracao = random.choices(range(1, max_dur + 1), weights=pesos_dur, k=1)[0]
-            sem_saida = SEMESTRES[idx_ing + duracao - 1]
-        else:
-            status = "Ativo"
-            duracao = semestres_disponiveis
-            sem_saida = None
-
-        linhas.append(
-            f"INSERT INTO dim_aluno (sk_dim_aluno, matricula, nome, cpf, genero, raca_etnia, escola_em, forma_ingresso, tipo_cota, semestre_ingresso, semestre_saida, status) "
-            f"VALUES ({idx_aluno}, {esc(matricula)}, {esc(nome)}, {esc(cpf)}, {esc(genero)}, {esc(raca)}, {esc(escola_em)}, {esc(forma_ing)}, {esc(tipo_cota)}, {esc(sem_ingresso)}, {esc(sem_saida)}, {esc(status)});"
-        )
-
-        turno_preferencial = random.choices(["Manhã", "Tarde", "Noite"], weights=[0.42, 0.28, 0.30], k=1)[0]
-        base_afinidade = random.uniform(6.2, 8.8) if escola_em == "Privada" else random.uniform(5.6, 8.5)
-        if status in ("Evadido", "Desligado", "Cancelado"):
-            base_afinidade -= 1.3
-
-        for offset in range(duracao):
-            sem_atual = SEMESTRES[idx_ing + offset]
-            sk_data = semestre_to_sk_data[sem_atual]
-            eh_ultimo_sem_evadido = (offset == duracao - 1) and (status in ("Evadido", "Desligado", "Cancelado"))
-
-            # 25% dos evadidos realizam trancamento total no último semestre antes da saída
-            trancamento_total = eh_ultimo_sem_evadido and (random.random() < 0.25)
-
-            qtd_disc = random.randint(3, 5)
-            discs_sem = random.sample(range(1, len(DISCIPLINAS) + 1), qtd_disc)
-
-            turmas_sem = turmas_por_semestre[sem_atual]
-            turmas_turno = [t[0] for t in turmas_sem if t[1] == turno_preferencial]
-
-            for sk_disc in discs_sem:
+            for sk_disc in discs_ofertadas:
                 _, _, _, ch, taxa_rep_disc, prop_falta = DISCIPLINAS[sk_disc - 1]
-                sk_turma_esc = random.choice(turmas_turno if random.random() < 0.8 else [t[0] for t in turmas_sem])
 
-                turno_real = next(t[1] for t in turmas_sem if t[0] == sk_turma_esc)
-                ajuste_turno = -0.35 if turno_real == "Noite" else 0.0
+                # 1 turma na maioria dos casos, 2 turmas (turnos diferentes)
+                # quando a disciplina é de alta procura (créditos >= 4)
+                qtd_turmas_oferta = 2 if (ch >= 60 and random.random() < 0.35) else 1
+                turmas_escolhidas = random.sample(turmas_sem, qtd_turmas_oferta)
 
-                if trancamento_total or (random.random() < 0.04):
-                    situacao = "Trancado"
-                    nota = 0.00
-                    falta = random.randint(0, 6)
-                else:
-                    prob_rep = min(0.75, max(0.04, taxa_rep_disc + (7.0 - base_afinidade) * 0.08 + (-ajuste_turno * 0.12)))
-                    if random.random() < prob_rep:
-                        if random.random() < prop_falta:
-                            situacao = "Reprovado por falta"
-                            falta = random.randint(int(ch * 0.28), int(ch * 0.65))
-                            nota = round(random.uniform(0.0, 5.5), 2)
-                        else:
-                            situacao = "Reprovado por nota"
-                            falta = random.randint(0, int(ch * 0.22))
-                            nota = round(random.uniform(1.5, 4.9), 2)
-                    else:
-                        situacao = "Aprovado"
-                        falta = random.randint(0, int(ch * 0.20))
-                        nota = round(min(10.0, max(5.0, random.gauss(base_afinidade + ajuste_turno, 1.1))), 2)
+                for sk_turma_esc, turno_real in turmas_escolhidas:
+                    sk_grupo = random.randint(1, num_grupos)
+                    ajuste_turno = 0.10 if turno_real == "Noite" else -0.02
+                    ajuste_curso = (risco_curso.get(sk_curso, 0.25) - 0.25) * 0.5
+                    ajuste_total = ajuste_turno + ajuste_curso
 
-                fato_inserts.append(
-                    f"INSERT INTO fato_disciplina (sk_fato, sk_dim_aluno, sk_dim_disciplina, sk_dim_curso, sk_dim_turma_disciplina, sk_dim_data, nota_final, falta, situacao_disciplina) "
-                    f"VALUES ({sk_fato}, {idx_aluno}, {sk_disc}, {sk_curso}, {sk_turma_esc}, {sk_data}, {nota:.2f}, {falta}, {esc(situacao)});"
-                )
-                sk_fato += 1
+                    qtd_matriculados = random.randint(18, 48)
 
-    linhas.append("-- 7. Povoamento fato_disciplina")
+                    stats = simular_oferta(
+                        taxa_rep_disc=taxa_rep_disc,
+                        prop_falta=prop_falta,
+                        ch=ch,
+                        ajuste_turno=ajuste_total,
+                        qtd_matriculados=qtd_matriculados,
+                    )
+                    f0, f1, f2, f3, f4 = stats["faixas"]
+
+                    fato_inserts.append(
+                        "INSERT INTO fato_rendimento_disciplina (sk_fato, sk_dim_data, sk_dim_curso, "
+                        "sk_dim_turma_disciplina, sk_dim_disciplina, sk_grupo_professor, qtd_matriculados, "
+                        "qtd_aprovacoes_nota, qtd_reprovacoes_nota, qtd_reprovacoes_faltas, menor_nota, "
+                        "maior_nota, mediana_notas, media_notas, media_faltas, qtd_nota_0_a_2_9, "
+                        "qtd_nota_3_a_6_9, qtd_nota_7_a_7_9, qtd_nota_8_a_8_9, qtd_nota_9_a_10) VALUES ("
+                        f"{sk_fato}, {sk_data}, {sk_curso}, {sk_turma_esc}, {sk_disc}, {sk_grupo}, "
+                        f"{stats['qtd_matriculados']}, {stats['qtd_aprovacoes_nota']}, "
+                        f"{stats['qtd_reprovacoes_nota']}, {stats['qtd_reprovacoes_faltas']}, "
+                        f"{stats['menor_nota']:.2f}, {stats['maior_nota']:.2f}, {stats['mediana_notas']:.2f}, "
+                        f"{stats['media_notas']:.2f}, {stats['media_faltas']:.2f}, "
+                        f"{f0}, {f1}, {f2}, {f3}, {f4});"
+                    )
+                    sk_fato += 1
+
     linhas.extend(fato_inserts)
     linhas.append("COMMIT;\n")
 
-    destino = sys.argv[1] if len(sys.argv) > 1 else "dml_povoamento.sql"
+    destino = sys.argv[1] if len(sys.argv) > 1 else "dml_povoamento_esquema2.sql"
     with open(destino, "w", encoding="utf-8") as f:
         f.write("\n".join(linhas))
 
-    print(f"{destino} gerado com sucesso: {num_alunos} alunos, {sk_turma - 1} turmas, {sk_fato - 1} registros na fato_disciplina.")
+    print(
+        f"{destino} gerado com sucesso: {num_cursos} cursos, {num_disciplinas} disciplinas, "
+        f"{len(curso_disciplina_pairs)} vínculos curso-disciplina, {num_professores} professores, "
+        f"{num_grupos} grupos de professores, {sk_turma - 1} turmas, "
+        f"{sk_fato - 1} registros na fato_rendimento_disciplina."
+    )
 
 
 if __name__ == "__main__":
