@@ -1,0 +1,15 @@
+sk_dim_curso,codigo,nome,duracao,modalidade_curso,modalidade_ingresso,turno,ch_total,semestre_min,semestre_max,campus,centro,departamento,curriculo
+1,CC01,Ciência da Computação,8,Presencial,SISU (ENEM),Integral,3200,8,12,Campus Recife,CIn,Departamento de Ciência da Computação,2021.1
+2,EC02,Engenharia da Computação,10,Presencial,SISU (ENEM),Integral,4000,10,14,Campus Recife,CIn,Departamento de Engenharia da Computação,2020.2
+3,SI03,Sistemas de Informação,8,Presencial,SISU (ENEM),Noturno,3200,8,12,Campus Recife,CIn,Departamento de Sistemas de Informação,2019.1
+4,CV04,Engenharia Civil,10,Presencial,SISU (ENEM),Integral,4000,10,14,Campus Recife,CTG,Departamento de Engenharia Civil,2018.2
+5,EM05,Engenharia Mecânica,10,Presencial,SISU (ENEM),Integral,4000,10,14,Campus Recife,CTG,Departamento de Engenharia Mecânica,2018.2
+6,MT06,Matemática,8,Presencial,SISU (ENEM) + Vestibular Próprio,Noturno,3200,8,12,Campus Recife,CCEN,Departamento de Matemática,2017.1
+7,FS07,Física,8,Presencial,SISU (ENEM),Vespertino,3200,8,12,Campus Recife,CCEN,Departamento de Física,2017.1
+8,AD08,Administração,8,Presencial,SISU (ENEM),Noturno,3200,8,12,Campus Recife,CCSA,Departamento de Ciências Administrativas,2020.1
+9,EC09,Ciências Econômicas,8,Presencial,SISU (ENEM),Noturno,3200,8,12,Campus Recife,CCSA,Departamento de Economia,2020.1
+10,EP10,Engenharia de Produção,10,Presencial,SISU (ENEM),Integral,4000,10,14,Campus Agreste,CAA,Núcleo de Tecnologia,2019.2
+11,DS11,Design,8,Presencial,SISU (ENEM),Vespertino,3200,8,12,Campus Agreste,CAA,Núcleo de Design e Comunicação,2019.2
+12,LF12,Licenciatura em Física,8,Presencial,SISU (ENEM) + Vestibular Próprio,Noturno,3200,8,12,Campus Agreste,CAA,Núcleo de Formação Docente,2017.2
+13,NT13,Nutrição,8,Presencial,SISU (ENEM),Integral,3200,8,12,Campus Vitória,CAV,Núcleo de Nutrição,2021.1
+14,EF14,Educação Física,8,Presencial,SISU (ENEM),Vespertino,3200,8,12,Campus Vitória,CAV,Núcleo de Educação Física e Ciências do Esporte,2019.1

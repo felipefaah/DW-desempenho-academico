@@ -1,0 +1,15 @@
+sk_dim_curso,codigo,nome,campus,centro,departamento,grau_academico,modalidade_ensino,modalidade_ingresso,turno,duracao,ch_total,semestre_min,semestre_max,curriculo
+1,CC01,Ciência da Computação,Campus Recife,CIn,Departamento de Ciência da Computação,Bacharelado,Presencial,Semestral,Integral,9,3240,8,14,2019
+2,EC02,Engenharia da Computação,Campus Recife,CIn,Departamento de Engenharia da Computação,Bacharelado,Presencial,Semestral,Integral,10,3720,8,15,2018
+3,SI03,Sistemas de Informação,Campus Recife,CIn,Departamento de Sistemas de Informação,Bacharelado,Presencial,Semestral,Noturno,8,3000,7,12,2020
+4,CV04,Engenharia Civil,Campus Recife,CTG,Departamento de Engenharia Civil,Bacharelado,Presencial,Semestral,Integral,10,3960,8,15,2017
+5,EM05,Engenharia Mecânica,Campus Recife,CTG,Departamento de Engenharia Mecânica,Bacharelado,Presencial,Semestral,Integral,10,3900,8,15,2017
+6,MT06,Matemática,Campus Recife,CCEN,Departamento de Matemática,Licenciatura,Presencial,Semestral,Noturno,8,3200,7,12,2019
+7,FS07,Física,Campus Recife,CCEN,Departamento de Física,Bacharelado,Presencial,Semestral,Integral,8,2880,7,12,2016
+8,AD08,Administração,Campus Recife,CCSA,Departamento de Ciências Administrativas,Bacharelado,Presencial,Semestral,Noturno,8,3000,7,12,2018
+9,EC09,Ciências Econômicas,Campus Recife,CCSA,Departamento de Economia,Bacharelado,Presencial,Semestral,Integral,8,3000,7,12,2015
+10,EP10,Engenharia de Produção,Campus Agreste,CAA,Núcleo de Tecnologia,Bacharelado,Presencial,Semestral,Integral,10,3720,8,15,2019
+11,DS11,Design,Campus Agreste,CAA,Núcleo de Design e Comunicação,Bacharelado,Presencial,Semestral,Integral,8,2760,7,12,2021
+12,LF12,Licenciatura em Física,Campus Agreste,CAA,Núcleo de Formação Docente,Licenciatura,Presencial,Semestral,Noturno,9,3300,8,14,2019
+13,NT13,Nutrição,Campus Vitória,CAV,Núcleo de Nutrição,Bacharelado,Presencial,Semestral,Integral,9,3600,8,14,2018
+14,EF14,Educação Física,Campus Vitória,CAV,Núcleo de Educação Física e Ciências do Esporte,Licenciatura,Presencial,Semestral,Noturno,8,3240,7,12,2020

@@ -17,7 +17,7 @@ Este Data Warehouse consiste em uma solução analítica focada no acompanhament
 ---
 
 ## 📌 Objetivos do Projeto
-- **Modelagem Dimensional:** Construção de um esquemas estrela (Star Schema) focado na granularidade de matrículas por aluno/disciplina.
+- **Modelagem Dimensional:** Construção de dois esquemas estrela (Star Schema): o esquema 1, com granularidade de matrícula por aluno/disciplina, e o esquema 2, agregado por turma/disciplina/curso/semestre, sem aluno.
 - **Consultas Analíticas:** Exploração em linguagem natural e SQL para identificação de disciplinas críticas e taxas de retenção.
 - **Visualização de Dados:** Construção de dashboards interativos argumentados para suporte à gestão acadêmica.
 - **Carga de Dados Sintéticos:** Povoamento do modelo para validação das métricas e prototipação dos painéis

@@ -1,0 +1,16 @@
+sk_dim_disciplina,codigo,nome,creditos,carga_horaria
+1,MAT101,Cálculo Diferencial e Integral 1,4,60
+2,MAT102,Álgebra Linear,4,60
+3,INF101,Algoritmos e Estruturas de Dados,4,60
+4,INF102,Banco de Dados,4,60
+5,INF103,Engenharia de Software,4,60
+6,FIS101,Física Geral 1,4,60
+7,EST101,Probabilidade e Estatística,4,60
+8,INF104,Redes de Computadores,4,60
+9,INF105,Sistemas Operacionais,4,60
+10,ADM101,Fundamentos de Gestão e Economia,4,60
+11,MET101,Metodologia Científica,2,30
+12,INF106,Inteligência Artificial,4,60
+13,QUI101,Química Geral,4,60
+14,BIO101,Biologia Celular e Molecular,4,60
+15,TCC101,Trabalho de Conclusão de Curso,6,90
